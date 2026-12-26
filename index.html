@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>活字アトリエ — 文字が集まり、崩れる印刷所</title>
+<meta name="description" content="好きな言葉を活字にして、整列・崩落・渦巻き・波・風の5つの動きで眺めるタイポグラフィ遊び。試作の棚とPNG保存つき。">
+<meta name="theme-color" content="#171a21">
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#171a21; --slab:#20242e; --slab2:#262b37; --paper:#f2ead8; --muted:#b9b2a0;
+  --vermilion:#e0563f; --brass:#c9a45c; --indigo:#7d9cc6; --line:rgba(242,234,216,.16);
+  --radius-s:8px; --radius-m:12px; --radius-l:16px;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.38);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ink);color:var(--paper);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;line-height:1.6}
+button,input,select{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--paper);color:var(--ink);padding:8px 16px;border-radius:8px;z-index:10}
+.skip:focus{left:8px}
+header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;padding:20px 24px 4px;max-width:1280px;margin:0 auto}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(28px,4vw,40px);margin:0;letter-spacing:.08em;font-weight:600}
+h1 .stamp{display:inline-block;background:var(--vermilion);color:#fff;font-size:.42em;letter-spacing:.2em;
+  padding:.35em .5em .3em .7em;border-radius:4px;vertical-align:.55em;margin-left:.6em;transform:rotate(-3deg)}
+.lede{color:var(--muted);margin:0;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:20px;max-width:1280px;margin:0 auto;padding:16px 24px 32px;align-items:start}
+.stage-wrap{background:var(--slab);border:1px solid var(--line);border-radius:var(--radius-l);box-shadow:var(--shadow);overflow:hidden}
+.stage-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.stage-bar b{color:var(--paper);font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:min(68vh,640px);min-height:380px;touch-action:none;cursor:crosshair}
+.hint{padding:8px 16px 12px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+aside{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--slab);border:1px solid var(--line);border-radius:var(--radius-l);padding:16px;box-shadow:var(--shadow)}
+.panel h2{font-size:15px;margin:0 0 12px;letter-spacing:.12em;color:var(--brass);font-weight:600}
+label.field{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input[type=text]{width:100%;font-size:16px;padding:10px 12px;border-radius:var(--radius-s);
+  border:1px solid var(--line);background:var(--ink);color:var(--paper)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:44px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--slab2);color:var(--paper);font-size:13px}
+.chip:hover{border-color:var(--brass)}
+.modes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mode{min-height:52px;border-radius:var(--radius-s);border:1px solid var(--line);background:var(--slab2);
+  color:var(--muted);font-size:13px;padding:6px 2px}
+.mode .g{display:block;font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:19px;color:var(--paper);line-height:1.2}
+.mode[aria-pressed=true]{background:var(--paper);color:#5a5342;border-color:var(--paper)}
+.mode[aria-pressed=true] .g{color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{min-height:44px;padding:10px 16px;border-radius:var(--radius-s);border:1px solid var(--line);
+  background:var(--slab2);color:var(--paper);font-size:14px}
+.btn:hover{border-color:var(--brass)}
+.btn.primary{background:var(--vermilion);border-color:var(--vermilion);color:#fff;font-weight:600}
+.btn.primary:hover{background:#c94a34}
+select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border-radius:var(--radius-s);
+  border:1px solid var(--line);background:var(--ink);color:var(--paper)}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--brass)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.swatches{display:flex;gap:8px}
+.swatch{flex:1;min-height:44px;border-radius:var(--radius-s);border:2px solid var(--line);padding:0;overflow:hidden;display:flex}
+.swatch i{flex:1}
+.swatch[aria-pressed=true]{border-color:var(--brass)}
+.shelf-empty{color:var(--muted);font-size:14px;margin:0}
+.shelf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.shelf-list li{display:flex;gap:8px;align-items:stretch}
+.shelf-open{flex:1;text-align:left;min-height:44px;padding:8px 12px;border-radius:var(--radius-s);
+  border:1px solid var(--line);background:var(--slab2);color:var(--paper);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf-open small{display:block;color:var(--muted);font-size:12px}
+.shelf-del{min-width:44px;border-radius:var(--radius-s);border:1px solid var(--line);background:transparent;color:var(--muted)}
+.shelf-del:hover{color:var(--vermilion);border-color:var(--vermilion)}
+.title-line{font-size:14px;color:var(--muted);margin:0 0 10px}
+.title-line b{color:var(--paper)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--paper);color:var(--ink);
+  padding:10px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;box-shadow:var(--shadow);
+  transition:opacity .25s ease,transform .25s ease;max-width:92vw;text-align:center;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+footer{max-width:1280px;margin:0 auto;padding:0 24px 28px;color:var(--muted);font-size:13px}
+footer a{color:var(--indigo)}
+@media (max-width:920px){
+  main{grid-template-columns:1fr;padding:12px 16px 24px}
+  header,footer{padding-left:16px;padding-right:16px}
+  canvas{height:52vh;min-height:320px}
+}
+@media (prefers-reduced-motion:reduce){
+  .toast{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#textInput">言葉の入力へ</a>
+<header>
+  <h1>活字アトリエ<span class="stamp">印刷所</span></h1>
+  <p class="lede">好きな言葉を活字にして、集めたり崩したり。文字そのものを眺める印刷所です。</p>
+</header>
+<main>
+  <section class="stage-wrap" aria-label="活字の舞台">
+    <div class="stage-bar"><span id="modeLabel">整列</span><span><b id="charCount">0</b> 文字</span></div>
+    <canvas id="stage" aria-label="活字が動く舞台。ドラッグすると文字が逃げます"></canvas>
+    <p class="hint">舞台をなぞると文字が逃げます（Shiftを押しながらだと集まります）。キー 1〜5 で動き、Space で散らす／集める、P でPNG保存。</p>
+  </section>
+  <aside>
+    <section class="panel" aria-labelledby="h-text">
+      <h2 id="h-text">言葉を組む</h2>
+      <label class="field" for="textInput">組む言葉（36文字まで）</label>
+      <input type="text" id="textInput" maxlength="36" value="ことばは羽を持つ" autocomplete="off">
+      <div class="chips" id="presets" aria-label="見本の言葉"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-mode">
+      <h2 id="h-mode">動き</h2>
+      <div class="modes" id="modes" role="group" aria-label="動きの種類"></div>
+      <div class="row">
+        <button class="btn" id="scatterBtn" type="button">散らす</button>
+        <button class="btn" id="gatherBtn" type="button">集める</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-look">
+      <h2 id="h-look">活字の姿</h2>
+      <label class="field">色の世界</label>
+      <div class="swatches" id="palettes" role="group" aria-label="色の世界"></div>
+      <div class="grid2" style="margin-top:12px">
+        <div>
+          <label class="field" for="fontSel">書体</label>
+          <select id="fontSel">
+            <option value="mincho">明朝</option>
+            <option value="gothic">ゴシック</option>
+            <option value="maru">丸ゴシック</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="sizeRange">大きさ <span id="sizeVal">56</span></label>
+          <input type="range" id="sizeRange" min="28" max="88" step="2" value="56">
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="saveShelfBtn" type="button">試作の棚にしまう</button>
+        <button class="btn" id="pngBtn" type="button">PNG保存</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-shelf">
+      <h2 id="h-shelf">試作の棚</h2>
+      <p class="title-line">称号 <b id="titleLabel">見習い植字工</b> ・ <span id="shelfCount">0</span> 点</p>
+      <p class="shelf-empty" id="shelfEmpty">まだ試作がありません。気に入った組み方を棚にしまってください。</p>
+      <ul class="shelf-list" id="shelfList"></ul>
+    </section>
+  </aside>
+</main>
+<footer>Museの工房の作品です。<a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const MODES=[
+  {id:"align",label:"整列",glyph:"整"},
+  {id:"collapse",label:"崩落",glyph:"崩"},
+  {id:"vortex",label:"渦巻き",glyph:"渦"},
+  {id:"wave",label:"波打ち",glyph:"波"},
+  {id:"wind",label:"風に舞う",glyph:"風"},
+];
+const PALETTES=[
+  {id:"paper",label:"生成りと朱",colors:["#f2ead8","#f2ead8","#e0563f","#c9a45c","#f2ead8"]},
+  {id:"night",label:"夜空",colors:["#a9c6ee","#f2ead8","#7d9cc6","#e8d28a","#c3b2e8"]},
+  {id:"sakura",label:"桜",colors:["#f6c9d4","#f2ead8","#e88ca0","#b7d3a8","#f6e3b4"]},
+  {id:"moss",label:"苔と真鍮",colors:["#b7d3a8","#e8e3c8","#c9a45c","#7fae7a","#d8c690"]},
+];
+const FONTS={
+  mincho:'"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif',
+  gothic:'"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif',
+  maru:'"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif',
+};
+const PRESETS=["ことばは羽を持つ","活版印刷の夜","春の風に文字が舞う","星屑の図書館","あいうえお かきくけこ","雨上がりの駅前"];
+const TITLES=[[0,"見習い植字工"],[3,"植字工"],[6,"熟練の植字工"],[10,"印刷所の主"],[16,"文字の魔術師"]];
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $=id=>document.getElementById(id);
+const canvas=$("stage"),ctx=canvas.getContext("2d");
+let W=800,H=520,DPR=1;
+let state={text:"ことばは羽を持つ",mode:"align",palette:"paper",font:"mincho",size:56};
+let glyphs=[],shelf=[],pointer=null,scattered=false,t0=performance.now(),effSize=56;
+
+function layoutTargets(n,w,h,size){
+  if(n<=0){const e=[];e.scale=1;return e;}
+  // 1行の文字数を全探索し、舞台に収まる最大の実効サイズを選ぶ
+  let best=null;
+  for(let per=1;per<=n;per++){
+    const lines=Math.ceil(n/per);
+    const eff=Math.min(size,(w*0.88)/(per*1.12),(h*0.88)/(lines*1.3));
+    if(!best||eff>=best.eff-0.01)best={per,lines,eff};
+  }
+  const adv=best.eff*1.12,lineH=best.eff*1.3,out=[];
+  for(let i=0;i<n;i++){
+    const line=Math.floor(i/best.per);
+    const inLine=Math.min(best.per,n-line*best.per);
+    const col=i-line*best.per;
+    out.push({
+      x:w/2+(col-(inLine-1)/2)*adv,
+      y:h/2+(line-(best.lines-1)/2)*lineH,
+    });
+  }
+  out.scale=best.eff/size;
+  return out;
+}
+function palette(){return PALETTES.find(p=>p.id===state.palette)||PALETTES[0];}
+function buildGlyphs(keep){
+  const chars=[...state.text].filter(c=>c!==" "&&c!=="　");
+  const targets=layoutTargets(chars.length,W,H,state.size);
+  effSize=state.size*(targets.scale||1);
+  const old=glyphs;
+  glyphs=chars.map((ch,i)=>({
+    ch,i,
+    x:keep&&old[i]?old[i].x:targets[i].x+(reduced?0:(Math.random()-0.5)*W*0.7),
+    y:keep&&old[i]?old[i].y:targets[i].y+(reduced?0:(Math.random()-0.5)*H*0.7),
+    vx:0,vy:0,rot:reduced?0:(Math.random()-0.5)*1.2,vr:0,
+    tx:targets[i].x,ty:targets[i].y,restY:H-state.size*0.62,
+    color:palette().colors[i%palette().colors.length],
+    phase:Math.random()*Math.PI*2,
+  }));
+  assignPile();
+  $("charCount").textContent=String(glyphs.length);
+}
+function assignPile(){
+  const buckets=new Map();
+  for(const g of glyphs){
+    const b=Math.round(g.tx/(state.size*0.9));
+    const level=buckets.get(b)||0;
+    buckets.set(b,level+1);
+    g.restY=H-state.size*0.62-level*state.size*0.58;
+  }
+}
+function retarget(){
+  const targets=layoutTargets(glyphs.length,W,H,state.size);
+  effSize=state.size*(targets.scale||1);
+  glyphs.forEach((g,i)=>{g.tx=targets[i].x;g.ty=targets[i].y;});
+  assignPile();
+}
+function resize(){
+  const r=canvas.getBoundingClientRect();
+  DPR=Math.min(2,devicePixelRatio||1);
+  W=Math.max(280,r.width);H=Math.max(280,r.height);
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  retarget();
+}
+function scatter(){
+  scattered=true;
+  for(const g of glyphs){
+    const a=Math.random()*Math.PI*2,sp=3+Math.random()*6;
+    g.vx+=Math.cos(a)*sp;g.vy+=Math.sin(a)*sp-2;g.vr=(Math.random()-0.5)*0.25;
+  }
+  toast("活字を散らしました");
+}
+function gather(){scattered=false;toast("活字を集めます");}
+function step(now){
+  const t=(now-t0)/1000;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  // 舞台の格子（活字ケースの仕切り）
+  ctx.strokeStyle="rgba(242,234,216,0.055)";ctx.lineWidth=1;
+  const cell=state.size*1.12;
+  ctx.beginPath();
+  for(let x=(W/2)%cell;x<W;x+=cell){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+  for(let y=(H/2)%(state.size*1.3);y<H;y+=state.size*1.3){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  ctx.stroke();
+  if(glyphs.length===0){
+    ctx.fillStyle="#b9b2a0";ctx.font='16px "Hiragino Kaku Gothic ProN",sans-serif';
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("言葉を入力すると、活字が並びます",W/2,H/2);
+  }
+  ctx.font=`600 ${effSize}px ${FONTS[state.font]||FONTS.mincho}`;
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  const speed=reduced?0.35:1;
+  for(const g of glyphs){
+    if(state.mode==="collapse"&&!scattered){
+      g.vy+=0.45*speed;g.x+=g.vx;g.y+=g.vy;g.rot+=g.vr;
+      if(g.y>=g.restY){g.y=g.restY;g.vy*=-0.32;g.vx*=0.72;g.vr*=0.6;
+        if(Math.abs(g.vy)<0.6)g.vy=0;
+        g.rot+=(Math.round(g.rot/(Math.PI/2))*(Math.PI/2)-g.rot)*0.12;}
+      if(g.x<state.size/2){g.x=state.size/2;g.vx*=-0.6;}
+      if(g.x>W-state.size/2){g.x=W-state.size/2;g.vx*=-0.6;}
+    }else if(state.mode==="wind"&&!scattered){
+      g.vx+=Math.sin(t*0.7+g.phase)*0.02*speed+0.012*speed;
+      g.vy+=Math.cos(t*0.9+g.phase)*0.03*speed;
+      g.vx*=0.985;g.vy*=0.985;g.x+=g.vx;g.y+=g.vy;g.rot+=0.004*speed*Math.sin(g.phase);
+      const m=state.size;
+      if(g.x>W+m)g.x=-m;if(g.x<-m)g.x=W+m;
+      if(g.y>H+m)g.y=-m;if(g.y<-m)g.y=H+m;
+    }else{
+      let tx=g.tx,ty=g.ty;
+      if(state.mode==="wave"&&!scattered)ty+=Math.sin(t*2.2*speed+g.i*0.55)*state.size*0.28;
+      if(state.mode==="vortex"&&!scattered){
+        const n=glyphs.length,ring=Math.floor(g.i/14);
+        const a=(g.i%14)/Math.min(14,n-ring*14)*Math.PI*2+t*0.35*speed*(ring%2?-1:1);
+        const r=Math.min(W,H)*0.16+ring*state.size*1.15;
+        tx=W/2+Math.cos(a)*r*1.35;ty=H/2+Math.sin(a)*r*0.82;
+      }
+      const k=scattered?0.004:0.055;
+      g.vx+=(tx-g.x)*k;g.vy+=(ty-g.y)*k;
+      g.vx*=0.86;g.vy*=0.86;g.x+=g.vx;g.y+=g.vy;
+      g.rot+=(0-g.rot)*0.06;g.vr*=0.9;g.rot+=g.vr;
+    }
+    if(pointer){
+      const dx=g.x-pointer.x,dy=g.y-pointer.y,d2=dx*dx+dy*dy;
+      if(d2<130*130&&d2>1){
+        const d=Math.sqrt(d2),f=(1-d/130)*(pointer.attract?-0.9:1.6);
+        g.vx+=dx/d*f;g.vy+=dy/d*f;
+      }
+    }
+    ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.rot);
+    ctx.fillStyle="rgba(0,0,0,0.35)";ctx.fillText(g.ch,2,3);
+    ctx.fillStyle=g.color;ctx.fillText(g.ch,0,0);
+    ctx.restore();
+  }
+  requestAnimationFrame(step);
+}
+
+/* 保存・復元（型検証つき） */
+const KEY="katsuji-atelier-v1";
+function validWork(w){
+  return w&&typeof w.text==="string"&&w.text.length<=36&&
+    MODES.some(m=>m.id===w.mode)&&PALETTES.some(p=>p.id===w.palette)&&
+    FONTS[w.font]&&Number.isFinite(w.size)&&w.size>=28&&w.size<=88;
+}
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify({state,shelf}));}catch(e){/* 保存できなくても続行 */}
+}
+function restore(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(raw&&validWork(raw.state))state=raw.state;
+    if(raw&&Array.isArray(raw.shelf))shelf=raw.shelf.filter(validWork).slice(0,24);
+  }catch(e){/* 壊れた保存は読み捨てる */}
+}
+let toastTimer=0;
+function toast(msg){
+  const el=$("toast");el.textContent=msg;el.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+function titleFor(n){let t=TITLES[0][1];for(const [min,label] of TITLES)if(n>=min)t=label;return t;}
+function renderShelf(){
+  $("shelfCount").textContent=String(shelf.length);
+  $("titleLabel").textContent=titleFor(shelf.length);
+  $("shelfEmpty").style.display=shelf.length?"none":"";
+  const list=$("shelfList");list.textContent="";
+  shelf.forEach((w,idx)=>{
+    const li=document.createElement("li");
+    const open=document.createElement("button");
+    open.type="button";open.className="shelf-open";
+    const mode=MODES.find(m=>m.id===w.mode);
+    open.textContent=w.text;
+    const small=document.createElement("small");
+    small.textContent=`${mode?mode.label:""} ・ ${w.date||""}`;
+    open.appendChild(small);
+    open.addEventListener("click",()=>{applyState(w);toast("試作を開きました");});
+    const del=document.createElement("button");
+    del.type="button";del.className="shelf-del";del.textContent="×";
+    del.setAttribute("aria-label",`「${w.text}」を棚から外す`);
+    del.addEventListener("click",()=>{shelf.splice(idx,1);renderShelf();persist();toast("棚から外しました");});
+    li.append(open,del);list.appendChild(li);
+  });
+}
+function syncControls(){
+  $("textInput").value=state.text;
+  $("fontSel").value=state.font;
+  $("sizeRange").value=String(state.size);
+  $("sizeVal").textContent=String(state.size);
+  document.querySelectorAll("#modes .mode").forEach(b=>
+    b.setAttribute("aria-pressed",String(b.dataset.id===state.mode)));
+  document.querySelectorAll("#palettes .swatch").forEach(b=>
+    b.setAttribute("aria-pressed",String(b.dataset.id===state.palette)));
+  const mode=MODES.find(m=>m.id===state.mode);
+  $("modeLabel").textContent=mode?mode.label:"";
+}
+function applyState(w){
+  state={text:w.text,mode:w.mode,palette:w.palette,font:w.font,size:w.size};
+  scattered=false;syncControls();buildGlyphs(false);persist();
+}
+function setMode(id){
+  state.mode=id;scattered=false;
+  if(id==="collapse")for(const g of glyphs){g.vy=0;g.vr=(Math.random()-0.5)*0.08;}
+  if(id==="wind")for(const g of glyphs){g.vx=(Math.random()-0.3)*1.6;g.vy=(Math.random()-0.5)*1.2;}
+  syncControls();persist();
+}
+
+/* 操作盤の組み立て */
+for(const p of PRESETS){
+  const b=document.createElement("button");
+  b.type="button";b.className="chip";b.textContent=p;
+  b.addEventListener("click",()=>{state.text=p;syncControls();buildGlyphs(false);persist();});
+  $("presets").appendChild(b);
+}
+for(const m of MODES){
+  const b=document.createElement("button");
+  b.type="button";b.className="mode";b.dataset.id=m.id;
+  b.setAttribute("aria-pressed","false");
+  const g=document.createElement("span");g.className="g";g.textContent=m.glyph;
+  b.append(g,document.createTextNode(m.label));
+  b.addEventListener("click",()=>setMode(m.id));
+  $("modes").appendChild(b);
+}
+for(const p of PALETTES){
+  const b=document.createElement("button");
+  b.type="button";b.className="swatch";b.dataset.id=p.id;
+  b.setAttribute("aria-pressed","false");b.setAttribute("aria-label",p.label);b.title=p.label;
+  for(const c of p.colors){const i=document.createElement("i");i.style.background=c;b.appendChild(i);}
+  b.addEventListener("click",()=>{
+    state.palette=p.id;
+    glyphs.forEach((g,i)=>g.color=p.colors[i%p.colors.length]);
+    syncControls();persist();toast(`色の世界: ${p.label}`);
+  });
+  $("palettes").appendChild(b);
+}
+$("textInput").addEventListener("input",e=>{
+  state.text=e.target.value.slice(0,36);buildGlyphs(true);persist();
+});
+$("fontSel").addEventListener("change",e=>{state.font=e.target.value;persist();});
+$("sizeRange").addEventListener("input",e=>{
+  state.size=Number(e.target.value);$("sizeVal").textContent=e.target.value;retarget();persist();
+});
+$("scatterBtn").addEventListener("click",scatter);
+$("gatherBtn").addEventListener("click",gather);
+$("saveShelfBtn").addEventListener("click",()=>{
+  if(!state.text.trim()){toast("先に言葉を組んでください");return;}
+  const d=new Date();
+  shelf.unshift({...state,date:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`});
+  shelf=shelf.slice(0,24);renderShelf();persist();
+  toast(`試作の棚にしまいました（${shelf.length}点）`);
+});
+$("pngBtn").addEventListener("click",()=>{
+  const out=document.createElement("canvas");
+  out.width=1200;out.height=900;
+  const c=out.getContext("2d");
+  c.fillStyle="#20242e";c.fillRect(0,0,1200,900);
+  c.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,1200,820);
+  c.fillStyle="#f2ead8";c.font='28px "Hiragino Mincho ProN","Noto Serif JP",serif';
+  c.textAlign="left";c.textBaseline="middle";
+  c.fillText(state.text||"活字アトリエ",40,860);
+  c.fillStyle="#b9b2a0";c.font='20px sans-serif';c.textAlign="right";
+  const d=new Date();
+  c.fillText(`活字アトリエ ${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,1160,860);
+  out.toBlob(blob=>{
+    if(!blob){toast("PNGを作れませんでした");return;}
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="katsuji-atelier.png";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast("PNGを保存しました");
+  },"image/png");
+});
+function setPointer(e){
+  const r=canvas.getBoundingClientRect();
+  pointer={x:e.clientX-r.left,y:e.clientY-r.top,attract:e.shiftKey};
+}
+canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);setPointer(e);});
+canvas.addEventListener("pointermove",e=>{if(pointer)setPointer(e);});
+canvas.addEventListener("pointerup",()=>pointer=null);
+canvas.addEventListener("pointercancel",()=>pointer=null);
+addEventListener("keydown",e=>{
+  const tag=document.activeElement&&document.activeElement.tagName;
+  if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
+  if(e.key>="1"&&e.key<="5")setMode(MODES[Number(e.key)-1].id);
+  else if(e.key===" "){e.preventDefault();scattered?gather():scatter();}
+  else if(e.key==="p"||e.key==="P")$("pngBtn").click();
+});
+addEventListener("resize",resize);
+
+restore();
+syncControls();
+resize();
+buildGlyphs(false);
+renderShelf();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>
